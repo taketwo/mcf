@@ -234,6 +234,7 @@ class DisplayManager:
         layout_name: str,
         *,
         dry_run: bool = False,
+        restart: bool = True,
     ) -> None:
         """Apply the specified layout."""
         # Validate that this layout is available for the current host/config
@@ -298,6 +299,9 @@ class DisplayManager:
             console.print(
                 f"[green]Layout '{layout_name}' applied successfully![/green]",
             )
+
+            if not restart:
+                return
 
             # Wait for display changes to settle, then restart window manager
             console.print("[dim]Waiting for display changes to settle...[/dim]")
@@ -429,8 +433,13 @@ def show_status(
     is_flag=True,
     help="Show what would be executed without actually running it",
 )
+@click.option(
+    "--restart/--no-restart",
+    default=True,
+    help="Restart xmonad after applying the layout",
+)
 @click.version_option(version="1.0.0")
-def main(layout_name: str | None, *, dry_run: bool) -> None:
+def main(layout_name: str | None, *, dry_run: bool, restart: bool) -> None:
     """Screen layout manager - configures display layouts.
 
     Without arguments: Show current status.
@@ -459,6 +468,7 @@ def main(layout_name: str | None, *, dry_run: bool) -> None:
             current_config,
             layout_name,
             dry_run=dry_run,
+            restart=restart,
         )
 
 
