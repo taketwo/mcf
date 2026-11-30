@@ -1,8 +1,9 @@
 [Unit]
 Description=Plasma with XMonad window manager
-Before=plasma-workspace.target
+Before=plasma-plasmashell.service plasma-workspace.target
 
 [Service]
+ExecStartPre=-/usr/bin/timeout 10 %h/.mcf/bin/screen-layout default --no-restart
 ExecStart=%h/.local/bin/xmonad
 Slice=session.slice
 Restart=on-failure
