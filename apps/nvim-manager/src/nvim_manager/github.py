@@ -1,7 +1,10 @@
 """GitHub API integration for nvim-manager."""
 
+import shutil
+import subprocess
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import cache
 from http import HTTPStatus
 
 import requests
@@ -17,6 +20,63 @@ class CommitInfo:
 
     hash: str
     date: datetime
+
+
+@cache
+def make_auth_headers() -> dict[str, str]:
+    """Make request headers that authenticate to GitHub with the ``gh`` token.
+
+    Anonymous requests are throttled by GitHub (HTTP 429) regardless of the
+    remaining rate limit, so a token is used whenever ``gh`` can provide one.
+    The result is cached, so ``gh`` runs at most once per process. Callers must
+    copy the returned dict before modifying it.
+
+    Returns
+    -------
+    dict[str, str]
+        ``Authorization`` header, or an empty dict if ``gh`` is not installed or
+        not logged in.
+
+    """
+    gh = shutil.which("gh")
+    if gh is None:
+        logger.debug("gh not found, using anonymous GitHub API requests")
+        return {}
+    try:
+        result = subprocess.run(
+            [gh, "auth", "token"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except subprocess.CalledProcessError as e:
+        logger.debug("gh auth token failed, using anonymous requests: %s", e)
+        return {}
+    return {"Authorization": f"Bearer {result.stdout.strip()}"}
+
+
+def _raise_for_status(response: requests.Response) -> None:
+    """Raise ``HTTPError`` that includes the message from GitHub's response body.
+
+    Parameters
+    ----------
+    response : requests.Response
+        Response to check.
+
+    Raises
+    ------
+    requests.HTTPError
+        If the response status is 4xx or 5xx.
+
+    """
+    if response.ok:
+        return
+    try:
+        detail = response.json()["message"]
+    except (ValueError, KeyError, TypeError):
+        detail = response.text[:200]
+    msg = f"{response.status_code} {response.reason} for {response.url}: {detail}"
+    raise requests.HTTPError(msg, response=response)
 
 
 def get_commit_info(repo: str, commit_hash: str | None = None) -> CommitInfo:
@@ -52,7 +112,7 @@ def get_commit_info(repo: str, commit_hash: str | None = None) -> CommitInfo:
     ref = commit_hash if commit_hash is not None else "HEAD"
     url = f"https://api.github.com/repos/{repo}/commits/{ref}"
     logger.debug("Fetching commit from GitHub API: %s", url)
-    response = requests.get(url, timeout=30)
+    response = requests.get(url, timeout=30, headers=make_auth_headers())
 
     if (
         response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
@@ -71,9 +131,12 @@ def get_commit_info(repo: str, commit_hash: str | None = None) -> CommitInfo:
         response = requests.get(
             search_url,
             timeout=30,
-            headers={"Accept": "application/vnd.github.cloak-preview"},
+            headers={
+                **make_auth_headers(),
+                "Accept": "application/vnd.github.cloak-preview",
+            },
         )
-        response.raise_for_status()
+        _raise_for_status(response)
         search_data = response.json()
         total_count = search_data.get("total_count", 0)
         if total_count == 0:
@@ -84,7 +147,7 @@ def get_commit_info(repo: str, commit_hash: str | None = None) -> CommitInfo:
             raise RuntimeError(msg)
         data = search_data["items"][0]
     else:
-        response.raise_for_status()
+        _raise_for_status(response)
         data = response.json()
 
     full_hash = str(data["sha"])
@@ -142,9 +205,12 @@ def get_file_diff(
         response = requests.get(
             compare_url,
             timeout=30,
-            headers={"Accept": "application/vnd.github.v3.diff"},
+            headers={
+                **make_auth_headers(),
+                "Accept": "application/vnd.github.v3.diff",
+            },
         )
-        response.raise_for_status()
+        _raise_for_status(response)
         full_diff = response.text
 
         # Extract diff for specific file
