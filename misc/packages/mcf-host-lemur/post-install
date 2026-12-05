@@ -16,4 +16,11 @@ else
   sudo install -d -m 700 /etc/wireguard
   sudo rm -f /etc/wireguard/wg0.conf
   sudo install -m 600 -o root -g root "$DIR/wg0.conf" /etc/wireguard/wg0.conf
+  # Never suspend automatically (idle, lid): unplugging the dock with the lid
+  # closed would otherwise suspend. Set per key since KDE rewrites powerdevilrc.
+  echo "Configuring PowerDevil..."
+  for profile in AC Battery; do
+    kwriteconfig6 --file powerdevilrc --group "$profile" --group SuspendAndShutdown --key AutoSuspendAction 0
+    kwriteconfig6 --file powerdevilrc --group "$profile" --group SuspendAndShutdown --key LidAction 0
+  done
 fi
