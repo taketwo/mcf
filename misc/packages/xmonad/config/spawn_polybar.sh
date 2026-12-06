@@ -11,15 +11,10 @@ trap 'log "Received SIGHUP, polybar may be terminating"; exit 0' HUP
 
 log "Starting polybar spawn script"
 
-if [[ $HOSTNAME == "ramen" ]]; then
-  export ETH_INTERFACE="enp4s0"
-elif [[ $HOSTNAME == "alpaca" ]]; then
+if [[ $HOSTNAME == "alpaca" ]]; then
   # Find using `pacmd list-sinks | grep name`
   export PULSEAUDIO_SINK="alsa_output.usb-C-Media_Electronics_Inc._Mpow_HC_20170817-00.iec958-stereo"
   export ETH_INTERFACE="enp4s0"
-elif [[ $HOSTNAME == "raccoon" ]]; then
-  export ETH_INTERFACE="enp0s25"
-  export WLAN_INTERFACE="wlp3s0"
 elif [[ $HOSTNAME == "lemur" ]]; then
   export ETH_INTERFACE="enxa0cec86c6f27"
   export WLAN_INTERFACE="wlp2s0"
