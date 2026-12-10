@@ -2,7 +2,6 @@ misc/packages/gh/config/config.yml filter=git-crypt diff=git-crypt
 misc/packages/gh/config/hosts.yml filter=git-crypt diff=git-crypt
 misc/packages/git/credentials filter=git-crypt diff=git-crypt
 misc/packages/git/secrets filter=git-crypt diff=git-crypt
-misc/packages/hishtory/secret filter=git-crypt diff=git-crypt
 misc/packages/jira-cl/jira-cli.json filter=git-crypt diff=git-crypt
 misc/packages/mcf-host-alpaca/wg0.conf filter=git-crypt diff=git-crypt
 misc/packages/mcf-host-lemur/wg0.conf filter=git-crypt diff=git-crypt
