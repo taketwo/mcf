@@ -9,6 +9,7 @@ Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/bin/wg-quick up wg0
 ExecStop=/usr/bin/wg-quick down wg0
+ExecStopPost=-/usr/bin/ip link delete wg0
 ExecReload=/bin/bash -c 'wg-quick down wg0; wg-quick up wg0'
 Restart=on-failure
 RestartSec=30
