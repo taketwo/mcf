@@ -3,3 +3,5 @@
 !.stignore
 !settings.json
 !statusline.sh
+!themes/
+!themes/*.json

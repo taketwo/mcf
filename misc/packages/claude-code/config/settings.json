@@ -41,7 +41,7 @@
     }
   },
   "tui": "fullscreen",
-  "theme": "dark-daltonized",
+  "theme": "custom:onedark_warmer",
   "autoCompactEnabled": false,
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true

@@ -3,6 +3,7 @@
 .stignore
 settings.json
 statusline.sh
+/themes
 // Machine-specific files
 .credentials.json
 /daemon
