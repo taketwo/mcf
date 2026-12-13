@@ -1,5 +1,6 @@
 """Neovim build system."""
 
+import hashlib
 import shutil
 import subprocess
 import tempfile
@@ -26,6 +27,10 @@ _NETWORK_FAILURE_MARKERS = (
 )
 
 
+# Hex digits of the cache key digest used in a ghostty cache entry name.
+_GHOSTTY_KEY_LENGTH = 12
+
+
 def _is_network_failure(output: str) -> bool:
     """Check whether build output indicates a transient network failure.
 
@@ -42,6 +47,61 @@ def _is_network_failure(output: str) -> bool:
 
     """
     return any(marker in output for marker in _NETWORK_FAILURE_MARKERS)
+
+
+def _zig_version() -> str:
+    """Return the version of the zig compiler on PATH."""
+    return run_command(["zig", "version"], capture_output=True).stdout.strip()
+
+
+def _copy_ghostty(source_prefix: Path, target_prefix: Path) -> None:
+    """Copy libghostty-vt headers and static library between install prefixes.
+
+    Parameters
+    ----------
+    source_prefix : Path
+        Prefix holding ``include/ghostty/`` and ``lib/libghostty-vt.a``.
+    target_prefix : Path
+        Prefix to copy them into; created if missing.
+
+    """
+    shutil.copytree(
+        source_prefix / "include" / "ghostty", target_prefix / "include" / "ghostty"
+    )
+    (target_prefix / "lib").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source_prefix / "lib" / "libghostty-vt.a", target_prefix / "lib")
+
+
+def _store_ghostty(deps_prefix: Path, cache_dir: Path) -> None:
+    """Store libghostty-vt from a deps prefix as a ghostty cache entry.
+
+    An existing entry is always complete. If another build stored the same entry
+    first, its copy is kept.
+
+    Parameters
+    ----------
+    deps_prefix : Path
+        Install prefix of the dependencies build (``build/deps/usr``).
+    cache_dir : Path
+        Ghostty cache entry to create.
+
+    """
+    cache_dir.parent.mkdir(parents=True, exist_ok=True)
+    # Assemble next to the entry and rename into place, which is atomic on one filesystem
+    with tempfile.TemporaryDirectory(
+        prefix=f"{cache_dir.name}-", dir=cache_dir.parent
+    ) as temp_dir:
+        entry = Path(temp_dir) / "entry"
+        _copy_ghostty(deps_prefix, entry)
+        try:
+            entry.rename(cache_dir)
+        except OSError:
+            if not cache_dir.is_dir():
+                raise
+            logger.debug(
+                "Another build stored libghostty-vt in cache %s first, keeping its copy",
+                cache_dir,
+            )
 
 
 class NeovimBuildError(Exception):
@@ -66,6 +126,8 @@ class NeovimBuilder:
     ----------
     build_cache : Path
         Root directory for caching built installations.
+    deps_cache : Path
+        Root directory for caching build dependencies across builds.
     repository : str
         GitHub repository in format 'owner/repo' (e.g., 'neovim/neovim').
 
@@ -74,6 +136,7 @@ class NeovimBuilder:
     def __init__(
         self,
         build_cache: Path,
+        deps_cache: Path,
         repository: str,
         build_cache_size_limit: int,
     ) -> None:
@@ -83,6 +146,8 @@ class NeovimBuilder:
         ----------
         build_cache : Path
             Root directory for caching built Neovim installations.
+        deps_cache : Path
+            Root directory for caching build dependencies across builds.
         repository : str
             GitHub repository in format 'owner/repo' (e.g., 'neovim/neovim').
         build_cache_size_limit : int
@@ -92,6 +157,7 @@ class NeovimBuilder:
         """
         self.build_cache = build_cache
         self.build_cache.mkdir(parents=True, exist_ok=True)
+        self.deps_cache = deps_cache
         self.repository = repository
         self.build_cache_size_limit = build_cache_size_limit
 
@@ -220,6 +286,45 @@ class NeovimBuilder:
             logger.exception(msg)
             raise NeovimCloneError(msg) from e
 
+    def _ghostty_cache_dir(self, source_dir: Path) -> Path | None:
+        """Return the cache entry for the libghostty-vt a source tree would build.
+
+        The key covers everything that determines the built library: the pinned
+        tarball hash, the zig version, and ``BuildGhostty.cmake`` (zig build flags).
+
+        Parameters
+        ----------
+        source_dir : Path
+            Neovim source directory.
+
+        Returns
+        -------
+        Path | None
+            Cache entry path (it may not exist yet), or None if the commit predates
+            libghostty-vt.
+
+        """
+        deps_lines = (source_dir / "cmake.deps" / "deps.txt").read_text().splitlines()
+        source_sha256 = next(
+            (
+                line.removeprefix("GHOSTTY_SHA256 ").strip()
+                for line in deps_lines
+                if line.startswith("GHOSTTY_SHA256 ")
+            ),
+            None,
+        )
+        if source_sha256 is None:
+            return None
+        key = hashlib.sha256()
+        key.update(source_sha256.encode())
+        key.update(b"\0")
+        key.update(_zig_version().encode())
+        key.update(b"\0")
+        key.update(
+            (source_dir / "cmake.deps" / "cmake" / "BuildGhostty.cmake").read_bytes()
+        )
+        return self.deps_cache / f"ghostty-{key.hexdigest()[:_GHOSTTY_KEY_LENGTH]}"
+
     def _compile_and_install(
         self,
         source_dir: Path,
@@ -227,6 +332,9 @@ class NeovimBuilder:
         install_dir: Path,
     ) -> None:
         """Compile and install Neovim using the two-stage CMake process.
+
+        libghostty-vt comes from the ghostty cache when it holds a matching entry;
+        otherwise it is built and, once the whole build succeeds, stored there.
 
         Parameters
         ----------
@@ -250,6 +358,24 @@ class NeovimBuilder:
 
         build_dir.mkdir(parents=True, exist_ok=True)
         deps_build_dir = build_dir / "deps"
+        deps_prefix = deps_build_dir / "usr"
+
+        ghostty_cache_dir = self._ghostty_cache_dir(source_dir)
+        ghostty_cached = ghostty_cache_dir is not None and ghostty_cache_dir.is_dir()
+        if ghostty_cache_dir is None:
+            logger.debug("Commit predates libghostty-vt, skipping the ghostty cache")
+        elif ghostty_cached:
+            logger.debug(
+                "Restoring libghostty-vt from cache %s instead of building it",
+                ghostty_cache_dir,
+            )
+            # Stage 1 then skips ghostty and only adds the other deps to the prefix
+            _copy_ghostty(ghostty_cache_dir, deps_prefix)
+        else:
+            logger.debug(
+                "No libghostty-vt in cache %s yet, building it from source",
+                ghostty_cache_dir,
+            )
 
         # Build command sequence for Neovim two-stage process
         commands = [
@@ -264,6 +390,7 @@ class NeovimBuilder:
                 "Ninja",
                 "-D",
                 "CMAKE_BUILD_TYPE=Release",
+                *(["-DUSE_BUNDLED_GHOSTTY=OFF"] if ghostty_cached else []),
             ],
             ["cmake", "--build", str(deps_build_dir)],
             # Stage 2: Build Neovim
@@ -277,7 +404,7 @@ class NeovimBuilder:
                 "Ninja",
                 "-D",
                 "CMAKE_BUILD_TYPE=Release",
-                f"-DDEPS_PREFIX={deps_build_dir}/usr",
+                f"-DDEPS_PREFIX={deps_prefix}",
                 f"-DCMAKE_INSTALL_PREFIX={install_dir}",
             ],
             ["cmake", "--build", str(build_dir)],
@@ -317,6 +444,11 @@ class NeovimBuilder:
                         msg = f"Build failed at step {i}/{len(commands)}; logs preserved in {build_dir}"
                     logger.error(msg)
                     raise NeovimCompileError(msg)
+
+        if ghostty_cache_dir is not None and not ghostty_cached:
+            # Only after a successful build, so a library that fails to link is not kept
+            logger.debug("Storing built libghostty-vt in cache %s", ghostty_cache_dir)
+            _store_ghostty(deps_prefix, ghostty_cache_dir)
 
     def _execute_build_command(
         self,

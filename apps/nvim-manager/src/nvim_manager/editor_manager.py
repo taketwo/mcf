@@ -54,6 +54,7 @@ class EditorManager:
         self.lock_repo = lock_repo
         self.builder = NeovimBuilder(
             config.build_cache,
+            config.deps_cache,
             config.repository,
             config.build_cache_size_limit,
         )

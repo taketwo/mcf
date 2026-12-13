@@ -72,6 +72,9 @@ class EditorConfig(BaseModel):
     build_cache_size_limit : int
         Maximum number of cached builds to retain. When exceeded, oldest
         builds are automatically pruned.
+    deps_cache : Path
+        Directory for caching build dependencies that are expensive to rebuild
+        and change rarely (currently libghostty-vt).
     lock_file : str
         Name of the lock file in the repository.
     repository : str
@@ -84,6 +87,7 @@ class EditorConfig(BaseModel):
     install_path: ExpandedPath
     build_cache: ExpandedPath
     build_cache_size_limit: int = 3
+    deps_cache: ExpandedPath
     lock_file: str = "neovim-lock.json"
     repository: str = "neovim/neovim"
 
