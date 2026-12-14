@@ -30,6 +30,9 @@ return {
           create = vim.env.HERDR_ENV == '1' and 'split' or 'terminal',
           enabled = true,
         },
+        tools = {
+          claude = { cmd = { 'claude-auto' } },
+        },
       },
     },
     config = function(_, opts)
