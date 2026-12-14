@@ -1,1 +1,6 @@
 config:.claude:Claude Code configuration
+config-work:.claude-work:Claude Code work account configuration
+launcher:.local/bin/claude-auto:Claude Code launcher (auto account selection)
+launcher:.local/bin/claude-private:Claude Code launcher (private account)
+launcher:.local/bin/claude-work:Claude Code launcher (work account)
+claude-code.bash:.local/bash/70-claude-code.bash:Claude Code alias

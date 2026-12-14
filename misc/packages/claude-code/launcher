@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+#
+# Launch Claude Code with the private or the work account.
+#
+# The account is chosen by the name this script is invoked as:
+#
+#   claude-private  private account (~/.claude)
+#   claude-work     work account (~/.claude-work)
+#   claude-auto     work account if the current directory is under one of the
+#                   prefixes listed in ~/.claude-work/path-prefixes, private otherwise
+#
+# The prefix file holds one path per line; a leading ~ is expanded and # starts a comment.
+
+set -euo pipefail
+
+CLAUDE="$HOME/.local/bin/claude"
+WORK_CONFIG_DIR="$HOME/.claude-work"
+PATH_PREFIXES="$WORK_CONFIG_DIR/path-prefixes"
+
+is_under() {
+  local dir=$1 prefix=$2
+  [[ $dir == "$prefix" || $dir == "$prefix"/* ]]
+}
+
+is_work_dir() {
+  [[ -f $PATH_PREFIXES ]] || return 1
+  local logical physical prefix prefix_physical
+  logical=$PWD
+  physical=$(pwd -P)
+  while IFS= read -r prefix || [[ -n $prefix ]]; do
+    prefix=${prefix%%#*}
+    prefix=${prefix#"${prefix%%[![:space:]]*}"}
+    prefix=${prefix%"${prefix##*[![:space:]]}"}
+    prefix=${prefix/#\~/$HOME}
+    prefix=${prefix%/}
+    [[ -n $prefix ]] || continue
+    # Resolved too, so that a prefix reached through a symlink matches the physical cwd
+    prefix_physical=$(realpath -m -- "$prefix")
+    if is_under "$logical" "$prefix" || is_under "$physical" "$prefix_physical"; then
+      return 0
+    fi
+  done <"$PATH_PREFIXES"
+  return 1
+}
+
+case $(basename "$0") in
+  claude-private) account=private ;;
+  claude-work) account=work ;;
+  claude-auto) is_work_dir && account=work || account=private ;;
+  *)
+    echo "Unknown launcher name: $0" >&2
+    exit 1
+    ;;
+esac
+
+if [[ $account == work ]]; then
+  if [[ ! -d $WORK_CONFIG_DIR ]]; then
+    echo "$WORK_CONFIG_DIR does not exist, install the claude-code package first" >&2
+    exit 1
+  fi
+  export CLAUDE_CONFIG_DIR=$WORK_CONFIG_DIR
+else
+  unset CLAUDE_CONFIG_DIR
+fi
+
+exec "$CLAUDE" "$@"

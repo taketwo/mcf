@@ -1,0 +1,1 @@
+alias claude='claude-auto'

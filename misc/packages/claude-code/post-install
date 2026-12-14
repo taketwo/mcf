@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#
+# Set up the work account's config directory. Configuration is shared with the
+# private one through relative symlinks; everything else is per-account state.
+
+set -euo pipefail
+
+work="$(dirname "$(realpath "$0")")/config-work"
+shared=(.stignore CLAUDE.md settings.json statusline.sh commands skills themes)
+
+mkdir -p "$work"
+for name in "${shared[@]}"; do
+  target="$work/$name"
+  if [ -L "$target" ]; then
+    continue
+  fi
+  if [ -e "$target" ]; then
+    echo "Skipping $target: exists and is not a symlink"
+    continue
+  fi
+  echo "Linking $target to ../config/$name"
+  ln -s "../config/$name" "$target"
+done
