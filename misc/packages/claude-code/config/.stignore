@@ -6,6 +6,10 @@ statusline.sh
 /themes
 // Machine-specific files
 .credentials.json
+/.claude.json
+/.claude.json.backup
+/policy-limits.json*
+/remote-settings.json*
 /daemon
 /daemon.lock
 /daemon.log
