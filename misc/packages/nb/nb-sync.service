@@ -3,6 +3,7 @@ Description=Run nb notebook sync
 
 [Service]
 Type=oneshot
+TimeoutStartSec=5min
 ExecStart=%h/.local/bin/nb sync --all --no-color
 Environment=NB_DIR=%h/.mcf/misc/packages/nb/notebooks TERM=xterm
 
