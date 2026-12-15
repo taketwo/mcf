@@ -2,7 +2,7 @@
   "$schema": "https://lnav.org/schemas/format-v1.schema.json",
   "reco_log": {
     "title": "Reco",
-    "description": "Recognition (entity dealer) stdout log, spdlog pattern '%Y-%m-%d %H:%M:%S.%e %L %P %t %-15!s: %v'",
+    "description": "Recognition (ED) stdout log, spdlog pattern '%Y-%m-%d %H:%M:%S.%e %L %P %t %-15!s: %v'",
     "file-pattern": ".*\\.(log|txt)",
     "multiline": false,
     "regex": {
@@ -38,11 +38,11 @@
     },
     "sample": [
       {
-        "line": "2026-08-28 19:25:22.403 D 1121192 1121192 entity_dealer.c: num_workers: 3",
+        "line": "2026-08-28 19:25:22.403 D 1121192 1121192 ed.c: num_workers: 3",
         "level": "debug"
       },
       {
-        "line": "2026-08-28 19:25:32.781 W 1121192 1121192 model_manager.h: load model failed: /var/aeolus/data_ws/src/site/aichi_nagakute/reco_model",
+        "line": "2026-08-28 19:25:32.781 W 1121192 1121192 model_manager.h: load model failed: /var/lib/site/tiffany/reco_model",
         "level": "warning"
       },
       {
@@ -50,7 +50,7 @@
         "level": "info"
       },
       {
-        "line": "2026-08-28 19:42:44.225 D 1121192 1123208 scope_logger.hp: - face_id_handler.cpp, operator(), rgb360, 1787946163537631667",
+        "line": "2026-08-28 19:42:44.225 D 1121192 1123208 scope_logger.hp: - face_id_handler.cpp, operator(), rgbd, 1787946163537631667",
         "level": "debug"
       }
     ]
