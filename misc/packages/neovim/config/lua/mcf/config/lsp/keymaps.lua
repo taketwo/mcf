@@ -12,14 +12,21 @@ local diagnostic_goto_prev_priority = function()
   require('lspsaga.diagnostic'):goto_prev(vim.diagnostic.get_prev(opts) and opts or nil)
 end
 
+-- Whether the current tab is a CodeDiff review. LSP can attach to its file pane after CodeDiff maps
+-- `<` and `>`, so these keymaps must jump between hunks there themselves.
+local in_codediff = function() return package.loaded['codediff'] ~= nil and require('codediff').get_session() ~= nil end
+
 -- Goto next LSP item
 -- LSP item is one of the following:
---   1. Trouble item (if Trouble is visible)
---   2. Error diagnostic (if present)
---   3. Non-error diagnostic
+--   1. CodeDiff hunk (if the current tab is a CodeDiff review)
+--   2. Trouble item (if Trouble is visible)
+--   3. Error diagnostic (if present)
+--   4. Non-error diagnostic
 local goto_next = function()
   local Trouble = require('trouble')
-  if Trouble.is_open() then
+  if in_codediff() then
+    require('codediff').next_hunk()
+  elseif Trouble.is_open() then
     Trouble.next({ jump = true })
   else
     diagnostic_goto_next_priority()
@@ -28,12 +35,15 @@ end
 
 -- Goto previous LSP item
 -- LSP item is one of the following:
---   1. Trouble item (if Trouble is visible)
---   2. Error diagnostic (if present)
---   3. Non-error diagnostic
+--   1. CodeDiff hunk (if the current tab is a CodeDiff review)
+--   2. Trouble item (if Trouble is visible)
+--   3. Error diagnostic (if present)
+--   4. Non-error diagnostic
 local goto_prev = function()
   local Trouble = require('trouble')
-  if Trouble.is_open() then
+  if in_codediff() then
+    require('codediff').prev_hunk()
+  elseif Trouble.is_open() then
     Trouble.prev({ jump = true })
   else
     diagnostic_goto_prev_priority()
