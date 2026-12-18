@@ -5,11 +5,15 @@ return {
     { '<Leader>g<Space>', '<cmd>Neogit<cr>', desc = 'Neogit' },
     { '<Leader>gc', '<cmd>Neogit commit<cr>', desc = 'Commit' },
   },
-  dependencies = { 'nvim-lua/plenary.nvim' },
+  dependencies = { 'nvim-lua/plenary.nvim', 'esmuellert/codediff.nvim' },
   ---@type NeogitConfig
   opts = {
     remember_settings = false,
     graph_style = 'unicode',
+    integrations = {
+      codediff = true,
+    },
+    diff_viewer = 'codediff',
     commit_editor = {
       staged_diff_split_kind = 'vsplit',
     },
