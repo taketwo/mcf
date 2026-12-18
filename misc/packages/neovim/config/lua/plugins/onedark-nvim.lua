@@ -36,6 +36,7 @@ return {
         BufferCurrent = { fg = '$fg', bg = '$bg0', fmt = 'bold' },
         BufferCurrentMod = { fg = '$orange', bg = '$bg0', fmt = 'bold,italic' },
         DiffviewDiffDeleteDim = { fg = '$bg2' },
+        CodeDiffComment = { fg = '$fg', fmt = 'italic' }, -- Grey comments are unreadable on diff backgrounds
         Folded = { bg = '$bg1' },
         SnacksIndent = { fg = '$bg1', fmt = 'nocombine' },
         MiniSnippetsCurrent = { bg = '$bg2' },
