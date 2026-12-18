@@ -1,0 +1,4 @@
+nix: xpra
+xvfb
+x11-xserver-utils                      # xhost
+x11-utils                              # xprop

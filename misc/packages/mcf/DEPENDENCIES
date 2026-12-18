@@ -14,6 +14,7 @@ seafile
 xcape
 redshift
 flameshot                              # screenshots with PrintScreen key
+xpra                                   # remote app windows
 arch: xorg-xprop
 arch: xorg-setxkbmap                   # keyboard layout switching
 ubuntu: xbacklight

@@ -1,0 +1,7 @@
+[Unit]
+Description=Check every 30 minutes whether the Xpra server on display :100 has windows
+PartOf=xpra.service
+
+[Timer]
+OnActiveSec=30min
+OnUnitActiveSec=30min

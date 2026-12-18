@@ -1,0 +1,3 @@
+xpra.service:.local/share/systemd/user/xpra.service:Xpra server systemd unit
+xpra-idle.service:.local/share/systemd/user/xpra-idle.service:Xpra idle check systemd unit
+xpra-idle.timer:.local/share/systemd/user/xpra-idle.timer:Xpra idle check systemd timer

@@ -1,0 +1,7 @@
+[Unit]
+Description=Stop the Xpra server on display :100 if it has no windows
+
+[Service]
+Type=oneshot
+Environment=XAUTHORITY=%t/xpra-100/xauth
+ExecStart=/bin/sh -c 'xprop -display :100 -root _NET_CLIENT_LIST | grep -q 0x || systemctl --user stop xpra.service'

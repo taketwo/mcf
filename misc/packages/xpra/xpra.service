@@ -1,0 +1,23 @@
+[Unit]
+Description=Xpra server on display :100
+Wants=xpra-idle.timer
+
+[Service]
+RuntimeDirectory=xpra-100
+RuntimeDirectoryMode=0700
+# Xpra uses this file only if it exists
+Environment=XAUTHORITY=%t/xpra-100/xauth
+# Xvfb accepts any local client while its cookie file holds no cookie, and rereads the file
+# only when its mtime, in whole seconds, has grown. A placeholder cookie keeps it closed until
+# Xpra writes its own; the old mtime makes sure Xvfb rereads the file then.
+ExecStartPre=/bin/sh -c 'touch "$XAUTHORITY" && xauth -q -f "$XAUTHORITY" add :100 . "$(mcookie)" && touch -d "1 minute ago" "$XAUTHORITY"'
+ExecStart=%h/.nix-profile/bin/xpra seamless :100 --daemon=no --mdns=no --html=no --printing=no \
+  --audio=no --webcam=no --notifications=no --systemd-run=no --start-via-proxy=no --exit-with-children=no \
+  "--start=xhost +si:localuser:%u" \
+  "--xvfb=/usr/bin/Xvfb +extension GLX +extension Composite +extension RANDR -screen 0 5760x2560x24+32 -nolisten tcp -noreset -auth $$XAUTHORITY"
+# Finish starting once processes of this user can connect without a cookie
+ExecStartPost=/bin/sh -c 'until XAUTHORITY=/dev/null xprop -display :100 -root >/dev/null 2>&1; do sleep 0.1; done'
+TimeoutStartSec=30
+# Xpra stops Xvfb itself; it exits with an error if Xvfb dies first
+KillMode=mixed
+SuccessExitStatus=143
