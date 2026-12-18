@@ -32,6 +32,12 @@ return {
             { '<Leader>gh]', function() gs.nav_hunk('next') end, desc = 'Next' },
             { '<Leader>gh[', function() gs.nav_hunk('prev') end, desc = 'Previous' },
             { '<Leader>gs', gs.stage_buffer, desc = 'Stage buffer' },
+            {
+              '<Leader>gs',
+              function() gs.stage_hunk({ vim.fn.line('.'), vim.fn.line('v') }) end,
+              mode = 'x',
+              desc = 'Stage or unstage selected lines',
+            },
             { '<Leader>ub', gs.toggle_current_line_blame, desc = 'Toggle current line blame' },
             {
               ']h',
