@@ -27,9 +27,8 @@ return {
                 gs.stage_hunk()
                 gs.refresh()
               end,
-              desc = 'Stage',
+              desc = 'Stage or unstage',
             },
-            { '<Leader>ghu', gs.undo_stage_hunk, desc = 'Unstage' },
             { '<Leader>gh]', function() gs.nav_hunk('next') end, desc = 'Next' },
             { '<Leader>gh[', function() gs.nav_hunk('prev') end, desc = 'Previous' },
             { '<Leader>gs', gs.stage_buffer, desc = 'Stage buffer' },
