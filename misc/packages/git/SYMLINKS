@@ -1,3 +1,2 @@
 gitconfig:.gitconfig:Git configuration file
 secrets:.config/git/secrets:Git secrets file
-credentials:.config/git/credentials:Git credentials file

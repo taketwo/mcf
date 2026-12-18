@@ -70,8 +70,10 @@
 [mergetool "diffconflicts"]
   cmd = nvim -c DiffConflicts \"$MERGED\" \"$BASE\" \"$LOCAL\" \"$REMOTE\"
   trustExitCode = true
-[credential]
-  helper = store
+[credential "https://github.com"]
+  helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+  helper = !gh auth git-credential
 [interactive]
   diffFilter = delta --color-only
 [delta]
