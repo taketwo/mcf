@@ -416,6 +416,26 @@ class TestListCommand:
         assert [i["subdir"] for i in items] == ["archive", "", ""]
         assert [i["index"] for i in items[1:]] == [1, 2]  # root group: ascending index
 
+    def test_group_sort_keeps_groups_with_same_newest_date_apart(
+        self, runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        notes_root, env = _make_store(tmp_path)
+        note_date = date(2026, 1, 1)
+        for subdir in (notes_root, notes_root / "archive"):
+            for name in ("First", "Second"):
+                write_note(
+                    subdir, Frontmatter(name, Kind.SPEC, Status.DRAFT, note_date)
+                )
+
+        items = self._invoke(runner, notes_root, env, monkeypatch)
+
+        assert [(i["subdir"], i["index"]) for i in items] == [
+            ("", 1),
+            ("", 2),
+            ("archive", 1),
+            ("archive", 2),
+        ]
+
 
 class TestProjectsCommand:
     @staticmethod

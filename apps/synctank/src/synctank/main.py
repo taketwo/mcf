@@ -706,17 +706,17 @@ def _preview_command() -> str:
 
 
 def _sort_notes_by_group(notes: list[Note]) -> list[Note]:
-    """Sort notes by (group_max_date, index) for group-aware ordering.
+    """Order notes in contiguous subdir groups.
 
-    Groups are defined by subdir. The group with the most recent note date sorts
-    last. Within a group, notes are ordered by ascending index.
+    Groups sort by their newest note date, oldest first, then by subdir. Within
+    a group, notes ascend by index.
     """
     group_max: dict[str, date] = {}
     for note in notes:
         current = group_max.get(note.subdir)
         if current is None or note.meta.date > current:
             group_max[note.subdir] = note.meta.date
-    return sorted(notes, key=lambda n: (group_max[n.subdir], n.index))
+    return sorted(notes, key=lambda n: (group_max[n.subdir], n.subdir, n.index))
 
 
 def _all_project_roots(synctank_dir: Path) -> list[Path]:
