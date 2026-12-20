@@ -90,22 +90,21 @@ set bind-tty-special-chars off
 #                           Super commands                            #
 #######################################################################
 
-# Alt-l "less"
+# Alt-L "less"
 # Appends pipe to `less` to the end of the current command and runs it
-"\el": "\C-e | less\C-m"
+"\eL": "\C-e | less\C-m"
 
-# Alt-w "count lines"
+# Alt-C "count lines"
 # Appends pipe to `wc -l` to the end of the current command and runs it
-# Note: Alt-c or Alt-l would be more appropriate, but they are busy
-"\ew": "\C-e | wc -l\C-m"
+"\eC": "\C-e | wc -l\C-m"
 
-# Alt-s "sudo"
+# Alt-S "sudo"
 # Prepends sudo to the current command and runs it
-"\es": "\C-asudo \C-m"
+"\eS": "\C-asudo \C-m"
 
-# Alt-p "pudb"
-# Prepends pudb3 to the current command and runs it
-"\ep": "\C-apudb3 \C-m"
+# Alt-X "xrun"
+# Prepends xrun to the current command and runs it
+"\eX": "\C-axrun \C-m"
 
 # Ctrl-Space
 # Print the contents of the current directory
