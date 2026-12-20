@@ -1,3 +1,6 @@
 xpra.service:.local/share/systemd/user/xpra.service:Xpra server systemd unit
 xpra-idle.service:.local/share/systemd/user/xpra-idle.service:Xpra idle check systemd unit
 xpra-idle.timer:.local/share/systemd/user/xpra-idle.timer:Xpra idle check systemd timer
+xpra-invite.service:.local/share/systemd/user/xpra-invite.service:Xpra invite systemd unit
+xpra-attach@.service:.local/share/systemd/user/xpra-attach@.service:Xpra client systemd unit
+xpra.conf:.config/xpra/xpra.conf:Xpra config

@@ -1,0 +1,5 @@
+[Unit]
+Description=Xpra client attached to display :100 on %i
+
+[Service]
+ExecStart=%h/.nix-profile/bin/xpra attach ssh://%i/100 --splash=no

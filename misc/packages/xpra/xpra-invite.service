@@ -1,0 +1,7 @@
+[Unit]
+Description=Ask the viewer to attach to the Xpra server on display :100
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh -p 27222 -o BatchMode=yes -o ConnectTimeout=5 localhost systemctl --user start xpra-attach@%H.service
+TimeoutStartSec=15
