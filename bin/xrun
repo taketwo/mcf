@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+
+# Run an X app on the Xpra display :100 of this machine and show its windows on the
+# viewer attached to it. Starts the server if needed and asks the viewer to attach.
+# Works on the host and in a container that mounts the host's session bus.
+#
+# This script belongs with misc/packages/xpra, which provides the units it starts. It lives
+# here because containers do not install that package, but have ~/.mcf/bin on PATH.
+
+set -euo pipefail
+
+if [[ $# -eq 0 ]]; then
+  echo "Usage: xrun <app> [args...]" >&2
+  exit 2
+fi
+
+# With XDG_RUNTIME_DIR set, systemctl uses only the manager's private socket there, which a
+# container lacks; without it, systemctl uses the session bus, which the container mounts
+user_systemctl() {
+  if [[ -S ${XDG_RUNTIME_DIR:-}/systemd/private ]]; then
+    systemctl --user "$@"
+  else
+    env -u XDG_RUNTIME_DIR systemctl --user "$@"
+  fi
+}
+
+user_systemctl start xpra.service
+# Restart only after the server is up: the timer runs on its own otherwise
+user_systemctl restart xpra-idle.timer
+
+# Ask the viewer to attach in parallel with the app; this does nothing if it is attached
+{
+  user_systemctl start xpra-invite.service ||
+    echo "xrun: could not ask the viewer to attach, the windows may not show up" >&2
+} &
+
+export DISPLAY=:100
+# Render on the GPU where VirtualGL is installed (the container); Xvfb has only llvmpipe
+if command -v vglrun >/dev/null; then
+  exec vglrun -d egl "$@"
+fi
+exec "$@"
