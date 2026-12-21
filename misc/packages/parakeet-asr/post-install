@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+echo "Enabling Parakeet ASR service..."
+sudo systemctl daemon-reload
+sudo systemctl enable parakeet-asr.service
+echo "Restarting Parakeet ASR service..."
+sudo systemctl restart parakeet-asr.service

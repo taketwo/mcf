@@ -1,0 +1,1 @@
+parakeet-asr.service:/etc/systemd/system/parakeet-asr.service:Parakeet ASR systemd unit

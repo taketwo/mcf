@@ -1,0 +1,21 @@
+[Unit]
+Description=Parakeet speech recognition server
+Requires=docker.service
+After=docker.service
+
+[Service]
+# Remove a container left behind by an unclean shutdown, or the name is taken
+ExecStartPre=-/usr/bin/docker rm --force parakeet-asr
+# CDI hands over the GPU in a way that survives systemctl daemon-reload, unlike --gpus
+ExecStart=/usr/bin/docker run --rm --name parakeet-asr \
+  --device nvidia.com/gpu=all \
+  --publish 11435:8000 \
+  --volume parakeet-asr-data:/app/data \
+  --env PARAKEET_MODEL_UNLOAD_AFTER_SECONDS=1800 \
+  ghcr.io/taketwo/parakeet-asr:cuda
+ExecStop=/usr/bin/docker stop parakeet-asr
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
