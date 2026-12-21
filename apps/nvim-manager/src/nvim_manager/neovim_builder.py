@@ -1,6 +1,7 @@
 """Neovim build system."""
 
 import hashlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -29,6 +30,8 @@ _NETWORK_FAILURE_MARKERS = (
 
 # Hex digits of the cache key digest used in a ghostty cache entry name.
 _GHOSTTY_KEY_LENGTH = 12
+# Name of a complete ghostty cache entry; one still being assembled has a suffix.
+_GHOSTTY_ENTRY_NAME = re.compile(rf"ghostty-[0-9a-f]{{{_GHOSTTY_KEY_LENGTH}}}")
 
 
 def _is_network_failure(output: str) -> bool:
@@ -151,8 +154,8 @@ class NeovimBuilder:
         repository : str
             GitHub repository in format 'owner/repo' (e.g., 'neovim/neovim').
         build_cache_size_limit : int
-            Maximum number of cached builds to retain. When exceeded, oldest
-            builds are automatically pruned.
+            Maximum number of cached editor and deps builds to retain. When
+            exceeded, the oldest are automatically pruned.
 
         """
         self.build_cache = build_cache
@@ -369,6 +372,8 @@ class NeovimBuilder:
                 "Restoring libghostty-vt from cache %s instead of building it",
                 ghostty_cache_dir,
             )
+            # Mark the entry as recently used, so pruning keeps it
+            ghostty_cache_dir.touch()
             # Stage 1 then skips ghostty and only adds the other deps to the prefix
             _copy_ghostty(ghostty_cache_dir, deps_prefix)
         else:
@@ -449,6 +454,7 @@ class NeovimBuilder:
             # Only after a successful build, so a library that fails to link is not kept
             logger.debug("Storing built libghostty-vt in cache %s", ghostty_cache_dir)
             _store_ghostty(deps_prefix, ghostty_cache_dir)
+            self._prune_ghostty_cache()
 
     def _execute_build_command(
         self,
@@ -513,6 +519,27 @@ class NeovimBuilder:
             stdout_file.flush()
             stderr_file.flush()
             return None
+
+    def _prune_ghostty_cache(self) -> None:
+        """Remove the least recently used ghostty cache entries beyond the size limit.
+
+        Entries that other builds are still assembling are left alone.
+
+        """
+        entries = [
+            entry
+            for entry in self.deps_cache.iterdir()
+            if entry.is_dir() and _GHOSTTY_ENTRY_NAME.fullmatch(entry.name)
+        ]
+        entries_to_remove = len(entries) - self.build_cache_size_limit
+        if entries_to_remove <= 0:
+            return
+
+        # A cache hit refreshes the modification time, so this orders by last use
+        entries.sort(key=lambda entry: entry.stat().st_mtime)
+        for entry in entries[:entries_to_remove]:
+            logger.debug("Removing ghostty cache entry: %s", entry.name)
+            shutil.rmtree(entry)
 
     def _prune_build_cache(self) -> None:
         """Remove old cached builds to stay within size limit.

@@ -70,8 +70,8 @@ class EditorConfig(BaseModel):
     build_cache : Path
         Directory for storing Neovim source code and build artifacts.
     build_cache_size_limit : int
-        Maximum number of cached builds to retain. When exceeded, oldest
-        builds are automatically pruned.
+        Maximum number of cached editor and deps builds to retain. When
+        exceeded, the oldest are automatically pruned.
     deps_cache : Path
         Directory for caching build dependencies that are expensive to rebuild
         and change rarely (currently libghostty-vt).

@@ -1,5 +1,6 @@
 """Tests for NeovimBuilder class and related functions."""
 
+import os
 import re
 import shutil
 import subprocess
@@ -55,6 +56,13 @@ def make_deps_prefix(deps_prefix: Path, library: str = "libghostty-vt") -> Path:
     (lib / "libghostty-vt.a").write_text(library)
     (lib / "libghostty-vt.so.1.1.0").write_text(library)
     return deps_prefix
+
+
+def make_entry(deps_cache: Path, name: str, mtime: int) -> Path:
+    """Create a ghostty cache entry holding libghostty-vt, last modified at mtime."""
+    entry = make_deps_prefix(deps_cache / name)
+    os.utime(entry, (mtime, mtime))
+    return entry
 
 
 def parse_definitions(options: list[str]) -> dict[str, str]:
@@ -392,3 +400,91 @@ class TestCompileAndInstall:
 
         assert (tmp_path / "install" / "bin" / "nvim").exists()
         assert not builder.deps_cache.exists()
+
+
+class TestPruneGhosttyCache:
+    """Test pruning of the ghostty cache when NeovimBuilder stores an entry."""
+
+    @pytest.mark.parametrize(
+        "names_by_age",
+        [
+            pytest.param(
+                [
+                    "ghostty-aaaaaaaaaaaa",
+                    "ghostty-bbbbbbbbbbbb",
+                    "ghostty-cccccccccccc",
+                ],
+                id="oldest-first-by-name",
+            ),
+            pytest.param(
+                [
+                    "ghostty-cccccccccccc",
+                    "ghostty-bbbbbbbbbbbb",
+                    "ghostty-aaaaaaaaaaaa",
+                ],
+                id="oldest-last-by-name",
+            ),
+        ],
+    )
+    def test_miss_removes_least_recently_modified_entry_beyond_limit(
+        self,
+        builder: NeovimBuilder,
+        source_dir: Path,
+        tmp_path: Path,
+        names_by_age: list[str],
+    ):
+        oldest, middle, newest = (
+            make_entry(builder.deps_cache, name, mtime)
+            for name, mtime in zip(names_by_age, [1_000, 2_000, 3_000], strict=True)
+        )
+
+        builder._compile_and_install(
+            source_dir, tmp_path / "build", tmp_path / "install"
+        )
+
+        stored = builder._ghostty_cache_dir(source_dir)
+        assert stored is not None
+        assert stored.is_dir()
+        assert not oldest.exists()
+        assert middle.is_dir()
+        assert newest.is_dir()
+
+    def test_hit_keeps_its_entry_through_the_next_prune(
+        self, builder: NeovimBuilder, source_dir: Path, tmp_path: Path
+    ):
+        cache_dir = builder._ghostty_cache_dir(source_dir)
+        assert cache_dir is not None
+        used = make_entry(builder.deps_cache, cache_dir.name, 1_000)
+        unused = make_entry(builder.deps_cache, "ghostty-aaaaaaaaaaaa", 2_000)
+        newest = make_entry(builder.deps_cache, "ghostty-bbbbbbbbbbbb", 3_000)
+        builder._compile_and_install(
+            source_dir, tmp_path / "hit-build", tmp_path / "hit-install"
+        )
+
+        next_source = make_source(
+            tmp_path / "next", build_ghostty="set(GHOSTTY_ZIG_BUILD_FLAGS -j1)\n"
+        )
+        builder._compile_and_install(
+            next_source, tmp_path / "miss-build", tmp_path / "miss-install"
+        )
+
+        assert used.is_dir()
+        assert not unused.exists()
+        assert newest.is_dir()
+
+    def test_entries_being_assembled_are_neither_counted_nor_removed(
+        self, builder: NeovimBuilder, source_dir: Path, tmp_path: Path
+    ):
+        assembling = make_entry(
+            builder.deps_cache, "ghostty-cccccccccccc-x7k2p9q1", 1_000
+        )
+        older = make_entry(builder.deps_cache, "ghostty-aaaaaaaaaaaa", 2_000)
+        newer = make_entry(builder.deps_cache, "ghostty-bbbbbbbbbbbb", 3_000)
+
+        builder._compile_and_install(
+            source_dir, tmp_path / "build", tmp_path / "install"
+        )
+
+        assert assembling.is_dir()
+        assert older.is_dir()
+        assert newer.is_dir()
