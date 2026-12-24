@@ -28,7 +28,7 @@ show_missing = true
 skip_covered = false
 
 [tool.pytest.ini_options]
-addopts = ["--strict-markers"]
+addopts = ["--import-mode=importlib", "--strict-markers"]
 python_files = ["test_*.py"]
 testpaths = ["tests"]
 
