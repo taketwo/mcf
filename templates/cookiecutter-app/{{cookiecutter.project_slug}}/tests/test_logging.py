@@ -1,7 +1,9 @@
+import io
 import logging
 import sys
 
 import pytest
+from rich.console import Console
 
 from {{ cookiecutter.package_name }}.logging import (
     InteractiveLogHandler,
@@ -116,6 +118,22 @@ class TestInteractiveLogHandlerFormat:
         record = self._make_record(logging.ERROR, "something failed")
         handler = InteractiveLogHandler(concise=False)
         assert handler.format(record) == "something failed"
+
+
+class TestInteractiveLogHandlerEmit:
+    """InteractiveLogHandler shows messages as they are."""
+
+    @pytest.mark.parametrize("concise", [True, False])
+    @pytest.mark.parametrize("message", ["got list[int]", "no [/b] tag to close"])
+    def test_brackets_are_not_markup(self, *, concise: bool, message: str) -> None:
+        output = io.StringIO()
+        handler = InteractiveLogHandler(concise=concise)
+        handler.console = Console(file=output, width=200)
+        record = logging.makeLogRecord(
+            {"levelno": logging.WARNING, "levelname": "WARNING", "msg": message},
+        )
+        handler.emit(record)
+        assert message in output.getvalue()
 
 
 class TestGetLogger:

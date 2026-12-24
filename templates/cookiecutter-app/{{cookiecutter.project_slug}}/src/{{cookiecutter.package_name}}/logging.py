@@ -6,6 +6,7 @@ from typing import Any
 
 from rich.console import Console
 from rich.logging import RichHandler
+from rich.markup import escape
 
 # Re-export logging levels
 DEBUG = logging.DEBUG
@@ -39,14 +40,14 @@ class InteractiveLogHandler(RichHandler):
             show_time=not concise,
             show_level=not concise,
             show_path=not concise,
-            markup=True,
+            markup=concise,
         )
         self._concise = concise
 
     def format(self, record: logging.LogRecord) -> str:
-        """Format the log record based on concise mode."""
+        """Return the record's message, as markup colored by level if concise."""
         if self._concise:
-            message = record.getMessage()
+            message = escape(record.getMessage())
             if record.levelno >= logging.ERROR:
                 return f"[red]{message}[/red]"
             if record.levelno >= logging.WARNING:
