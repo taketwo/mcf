@@ -19,7 +19,12 @@ pass_greeter = click.make_pass_decorator(Greeter)
 
 @click.group()
 @click.option("--debug", is_flag=True, default=False, help="Enable debug logging.")
-@click.option("--greeting", default="Hello", help="What to greet with.")
+@click.option(
+    "--greeting",
+    default="Hello",
+    metavar="GREETING",
+    help="What to greet with.",
+)
 @click.pass_context
 def cli(ctx: click.Context, *, debug: bool, greeting: str) -> None:
     """Command line interface of {{ cookiecutter.project_name }}."""
@@ -28,9 +33,9 @@ def cli(ctx: click.Context, *, debug: bool, greeting: str) -> None:
 
 
 @cli.command()
-@click.option("--name", default="World", help="Who to greet.")
+@click.option("--name", default="World", metavar="NAME", help="Who to greet.")
 @pass_greeter
 def hello(greeter: Greeter, name: str) -> None:
-    """Greets the user."""
+    """Greet the user."""
     logger.debug("Greeting %s", name)
     click.echo(f"{greeter.greeting}, {name}!")
