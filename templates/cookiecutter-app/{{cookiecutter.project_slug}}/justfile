@@ -1,3 +1,7 @@
+# Recipes get their arguments as positional parameters: pass them on as "$@", never
+# as {% raw %}{{ARGS}}{% endraw %}, which the shell splits again.
+set positional-arguments
+
 # Show available commands
 default:
     @just --list
@@ -53,9 +57,9 @@ fix-lint:
 
 # Run all tests with coverage; extra args are passed through to pytest, e.g. just test -k lala
 test *ARGS:
-    .venv/bin/pytest --cov=src/{{ cookiecutter.package_name }} --cov-report=term-missing {% raw %}{{ARGS}}{% endraw %}
+    .venv/bin/pytest --cov=src/{{ cookiecutter.package_name }} --cov-report=term-missing "$@"
 
 # Run the CLI application; extra args are passed through, e.g. just run --help
 run *ARGS:
-    .venv/bin/{{ cookiecutter.package_name }} {% raw %}{{ARGS}}{% endraw %}
+    @.venv/bin/{{ cookiecutter.package_name }} "$@"
 
