@@ -55,9 +55,9 @@ fix-format-tombi:
 fix-lint:
     .venv/bin/ruff check --fix .
 
-# Run all tests in parallel with coverage; extra args are passed through to pytest, e.g. just test -k lala; -n0 runs serially
+# Run all tests in parallel with coverage, failing below 100%; extra args are passed through to pytest and lift the coverage gate, e.g. just test -k lala; -n0 runs serially
 test *ARGS:
-    .venv/bin/pytest -n auto --cov=src/{{ cookiecutter.package_name }} --cov-report=term-missing "$@"
+    .venv/bin/pytest -n auto --cov=src/{{ cookiecutter.package_name }} --cov-report=term-missing $(test $# -gt 0 || echo --cov-fail-under=100) "$@"
 
 # Run the CLI application; extra args are passed through, e.g. just run --help
 run *ARGS:

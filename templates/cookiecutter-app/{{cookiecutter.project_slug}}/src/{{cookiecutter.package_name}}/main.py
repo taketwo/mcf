@@ -34,7 +34,3 @@ def hello(greeter: Greeter, name: str) -> None:
     """Greets the user."""
     logger.debug("Greeting %s", name)
     click.echo(f"{greeter.greeting}, {name}!")
-
-
-if __name__ == "__main__":
-    cli()

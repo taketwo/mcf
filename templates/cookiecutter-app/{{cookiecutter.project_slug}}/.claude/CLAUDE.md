@@ -16,7 +16,7 @@ All important operations are wrapped in `just` recipes and pre-approved — alwa
 - `just setup` — set up the development environment; recipes run tools from `.venv` and need it to exist
 - `just check` — run all checks (format, lint, type)
 - `just fix` — auto-fix linting issues and auto-format
-- `just test` — run tests in parallel with coverage
+- `just test` — run tests in parallel with coverage; without arguments, it fails below 100% coverage
 - `just test -k <filter>` — run tests matching filter; `-n0` runs them serially
 - `just run <args>` — run the CLI
 - `just upgrade-checkers` — pin `ruff`, `tombi` and `ty` to their latest releases and reformat
@@ -58,6 +58,7 @@ Handling ruff diagnostics:
 - Logs are diagnostics: progress, warnings, errors, debug output. They go through `get_logger` and always end up on stderr.
 - Results go to stdout through `click.echo` or a rich console. Do not use `print`.
 - Docstrings follow the numpy convention.
+- Coverage stays at 100%, which `just test` enforces. Read the coverage of new code before calling it done.
 - Tests run in parallel under pytest-xdist, one worker per core. A test depends on no other test, keeps its files in `tmp_path`, and bounds timings loosely or not at all.
 - Mark heavy imports with `lazy import x` or `lazy from x import y`, so that `--help` and completion stay fast. A missing dependency then fails on first use, not at startup.
 

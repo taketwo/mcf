@@ -91,7 +91,7 @@ class TestConfigureLoggingInteractive:
 
 
 class TestInteractiveLogHandlerFormat:
-    """InteractiveLogHandler.format() output in concise mode."""
+    """InteractiveLogHandler.format() output."""
 
     @pytest.fixture
     def handler(self) -> InteractiveLogHandler:
@@ -111,6 +111,11 @@ class TestInteractiveLogHandlerFormat:
     def test_info_has_no_markup(self, handler) -> None:
         record = self._make_record(logging.INFO, "all good")
         assert handler.format(record) == "all good"
+
+    def test_detailed_has_no_markup(self) -> None:
+        record = self._make_record(logging.ERROR, "something failed")
+        handler = InteractiveLogHandler(concise=False)
+        assert handler.format(record) == "something failed"
 
 
 class TestGetLogger:
