@@ -13,7 +13,7 @@ try:
 
     print("  Installing dev dependencies")
     subprocess.run(
-        ["uv", "add", "--dev", "pytest", "pytest-mock", "pytest-cov"],
+        ["uv", "add", "--dev", "pytest", "pytest-cov", "pytest-mock", "pytest-xdist"],
         check=True,
         capture_output=True,
     )
