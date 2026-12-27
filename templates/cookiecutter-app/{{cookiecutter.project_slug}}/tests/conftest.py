@@ -30,12 +30,6 @@ def restore_root_logger() -> Generator[None]:
 
 
 @pytest.fixture
-def tty(mocker) -> None:
-    """Simulate stderr attached to an interactive terminal (tty)."""
-    mocker.patch("{{ cookiecutter.package_name }}.logging.sys.stderr.isatty", return_value=True)
-
-
-@pytest.fixture
 def runner() -> CliRunner:
     """Click test runner."""
     return CliRunner()
