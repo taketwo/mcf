@@ -17,6 +17,25 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   callback = function() vim.hl.hl_op({ higroup = 'YankedRegion', timeout = 300 }) end,
 })
 
+-- Copy yanks to the machine Herdr is attached from; the clipboard tool copies only on this one
+if vim.env.HERDR_ENV then
+  local osc52_copy = require('vim.ui.clipboard.osc52').copy('+')
+  vim.api.nvim_create_autocmd('TextYankPost', {
+    group = augroup('herdr_yank'),
+    callback = function()
+      local event = vim.v.event
+      if event.operator ~= 'y' then return end
+      if event.regname ~= '' and event.regname ~= '+' then return end
+      -- OSC 52 would flatten a block in the clipboard if Herdr is attached from this machine
+      if event.regtype ~= 'v' and event.regtype ~= 'V' then return end
+
+      local lines = event.regcontents --[[@as string[] ]]
+      if event.regtype == 'V' then table.insert(lines, '') end
+      osc52_copy(lines)
+    end,
+  })
+end
+
 -- Resize splits if window got resized
 vim.api.nvim_create_autocmd({ 'VimResized' }, {
   group = augroup('resize_splits'),
