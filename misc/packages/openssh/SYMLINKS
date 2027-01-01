@@ -1,2 +1,3 @@
 $MCF/ssh/config:.ssh/config:SSH client configuration
 $MCF/ssh/mcf.conf:.ssh/config.d/mcf.conf:MCF SSH hosts
+sshd-keepalive.conf:/etc/ssh/sshd_config.d/keepalive.conf:SSH server keepalive config
