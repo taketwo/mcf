@@ -1,5 +1,5 @@
 [Unit]
-Description=Check every 30 minutes whether the Xpra server on display :100 has windows
+Description=Check every 30 minutes whether the Xpra server on display :73 has windows
 PartOf=xpra.service
 
 [Timer]

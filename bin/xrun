@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Run an X app on the Xpra display :100 of this machine and show its windows on the
+# Run an X app on the Xpra display :73 of this machine and show its windows on the
 # viewer attached to it. Starts the server if needed and asks the viewer to attach.
 # Works on the host and in a container that mounts the host's session bus.
 #
@@ -34,7 +34,7 @@ user_systemctl restart xpra-idle.timer
     echo "xrun: could not ask the viewer to attach, the windows may not show up" >&2
 } &
 
-export DISPLAY=:100
+export DISPLAY=:73
 # Render on the GPU where VirtualGL is installed (the container); Xvfb has only llvmpipe
 if command -v vglrun >/dev/null; then
   exec vglrun -d egl "$@"

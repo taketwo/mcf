@@ -1,5 +1,5 @@
 [Unit]
-Description=Xpra client attached to display :100 on %i
+Description=Xpra client attached to display :73 on %i
 
 [Service]
-ExecStart=%h/.nix-profile/bin/xpra attach ssh://%i/100 --splash=no
+ExecStart=%h/.nix-profile/bin/xpra attach ssh://%i/73 --splash=no
