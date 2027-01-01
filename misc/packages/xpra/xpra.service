@@ -15,8 +15,8 @@ ExecStart=%h/.nix-profile/bin/xpra seamless :73 --daemon=no --mdns=no --html=no 
   --audio=no --webcam=no --notifications=no --systemd-run=no --start-via-proxy=no --exit-with-children=no \
   "--start=xhost +si:localuser:%u" \
   "--xvfb=/usr/bin/Xvfb +extension GLX +extension Composite +extension RANDR -screen 0 5760x2560x24+32 -nolisten tcp -noreset -auth $$XAUTHORITY"
-# Finish starting once processes of this user can connect without a cookie
-ExecStartPost=/bin/sh -c 'until XAUTHORITY=/dev/null xprop -display :73 -root >/dev/null 2>&1; do sleep 0.1; done'
+# Finish starting once processes of this user can connect without a cookie; fail if Xpra exits
+ExecStartPost=/bin/sh -c 'until XAUTHORITY=/dev/null xprop -display :73 -root >/dev/null 2>&1; do kill -0 "$MAINPID" || exit 1; sleep 0.1; done'
 TimeoutStartSec=30
 # Xpra stops Xvfb itself; it exits with an error if Xvfb dies first
 KillMode=mixed
