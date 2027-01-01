@@ -1,5 +1,6 @@
 agent_socket=$(gpgconf --list-dirs | grep agent-socket | awk -F ":" '{ print $2 }')
 export SSH_AUTH_SOCK="$agent_socket.ssh"
+unset SSH_ASKPASS_REQUIRE
 export GPG_TTY="$(tty)"
 
 function gpg-agent-restart() {
