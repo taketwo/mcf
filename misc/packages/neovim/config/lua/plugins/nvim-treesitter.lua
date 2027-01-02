@@ -108,7 +108,7 @@ return {
       LazyVim.treesitter.build(function() TS.update(nil, { summary = true }) end)
     end,
     event = { 'BufReadPost', 'BufNewFile' },
-    cmd = { 'TSUpdate', 'TSUpdateSync', 'TSInstall', 'TSLog', 'TSUninstall' },
+    cmd = { 'TSUpdate', 'TSInstall', 'TSLog', 'TSUninstall' },
     ---@class lazyvim.TSConfig: TSConfig
     opts = {
       -- Some of the following parsers are installed by default, but we want to ensure that our config is
