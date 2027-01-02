@@ -70,15 +70,17 @@ class PluginManager:
     def restore(self) -> None:
         """Restore plugins to versions specified in lock file.
 
-        Copies lock file from repository to local location and runs Lazy restore
-        command. Includes retry logic for handling plugin restoration failures.
+        Overwrites the local lock file with the one from the repository, and rebuilds
+        the tree-sitter parsers that the restored plugins leave outdated. Retries on
+        failure.
 
         Raises
         ------
         FileNotFoundError
             If lock file doesn't exist in repository.
         RuntimeError
-            If restoration fails after all retry attempts.
+            If plugins differ from the lock file or an outdated parser fails to build
+            after all retry attempts.
 
         """
         logger.info("Restoring plugins from lock file")
@@ -104,14 +106,18 @@ class PluginManager:
             )
 
             try:
-                # Run headless restore commands
+                # Restoring nvim-treesitter starts building outdated parsers in the
+                # background. The first update joins that build, but reports success even
+                # if it fails. The second one builds what is still outdated and reports
+                # the outcome; anything but success falls through to :cquit.
                 run_command(
                     [
                         "nvim",
                         "--headless",
                         "+Lazy! restore",
-                        "+TSUpdateSync",
-                        "+qa",
+                        "+lua require('nvim-treesitter').update():wait(300000)",
+                        "+lua if require('nvim-treesitter').update():wait(300000) then vim.cmd.qall() end",
+                        "+cquit",
                     ],
                     capture_output=True,
                 )
